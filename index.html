@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CaseForge — Text Case & Format Converter</title>
+  <meta name="description" content="Convert, format, and transform your text instantly. No sign-up, no backend, no nonsense." />
+  <style>
+    /* ─── Design Tokens ─────────────────────────────────────────── */
+    :root {
+      --bg:          #F5F3EE;
+      --surface:     #FFFFFF;
+      --surface-2:   #EDEAE3;
+      --border:      #D9D4C8;
+      --text:        #1A1714;
+      --text-2:      #6B6560;
+      --text-3:      #9C9590;
+      --accent:      #C2472B;
+      --accent-dim:  #E8C4BC;
+      --accent-fg:   #FFFFFF;
+      --green:       #2E7D5E;
+      --green-dim:   #C3DDD5;
+      --blue:        #2B5FC2;
+      --blue-dim:    #C3D2E8;
+      --purple:      #7C3FBE;
+      --purple-dim:  #DDD0F0;
+      --amber:       #C27A2B;
+      --amber-dim:   #EFE0C3;
+      --shadow-sm:   0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.05);
+      --shadow-md:   0 4px 12px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.05);
+      --shadow-lg:   0 12px 32px rgba(0,0,0,.12), 0 4px 8px rgba(0,0,0,.06);
+      --radius:      10px;
+      --radius-sm:   6px;
+      --radius-lg:   16px;
+      --font-sans:   "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      --font-mono:   "JetBrains Mono", "Fira Code", "Cascadia Code", Menlo, monospace;
+      --font-ui:     -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --transition:  150ms cubic-bezier(.25,.46,.45,.94);
+    }
+
+    [data-theme="dark"] {
+      --bg:          #131210;
+      --surface:     #1E1C19;
+      --surface-2:   #272420;
+      --border:      #38342E;
+      --text:        #F0EDE6;
+      --text-2:      #9C9080;
+      --text-3:      #615B52;
+      --accent:      #E05A3A;
+      --accent-dim:  #3A2018;
+      --accent-fg:   #FFFFFF;
+      --green:       #4CAF87;
+      --green-dim:   #1A3328;
+      --blue:        #5B8CE0;
+      --blue-dim:    #182038;
+      --purple:      #A97BE0;
+      --purple-dim:  #271838;
+      --amber:       #E0A050;
+      --amber-dim:   #382208;
+      --shadow-sm:   0 1px 3px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.2);
+      --shadow-md:   0 4px 12px rgba(0,0,0,.3), 0 2px 4px rgba(0,0,0,.2);
+      --shadow-lg:   0 12px 32px rgba(0,0,0,.4), 0 4px 8px rgba(0,0,0,.25);
+    }
+
+    /* ─── Reset & Base ──────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* ─── Noise Texture Overlay ─────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: .5;
+    }
+
+    /* ─── Layout Shell ──────────────────────────────────────────── */
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ─── Header ────────────────────────────────────────────────── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 0;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-name {
+      font-family: var(--font-sans);
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .brand-name span {
+      color: var(--accent);
+    }
+
+    .brand-desc {
+      font-size: .72rem;
+      color: var(--text-3);
+      font-family: var(--font-ui);
+      letter-spacing: .01em;
+      line-height: 1;
+    }
+
+    /* ─── Dark Mode Toggle ──────────────────────────────────────── */
+    .theme-toggle {
+      --size: 44px;
+      width: var(--size);
+      height: var(--size);
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background var(--transition), border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      transform: scale(1.08) rotate(12deg);
+      box-shadow: var(--shadow-md);
+    }
+
+    .theme-toggle:active { transform: scale(.95); }
+
+    .theme-toggle svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: var(--text-2);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke var(--transition), opacity var(--transition), transform .3s ease;
+    }
+
+    .icon-sun  { display: none; }
+    .icon-moon { display: block; }
+
+    [data-theme="dark"] .icon-sun  { display: block; }
+    [data-theme="dark"] .icon-moon { display: none; }
+
+    /* ─── Main ──────────────────────────────────────────────────── */
+    main {
+      flex: 1;
+      padding: 32px 0 60px;
+    }
+
+    /* ─── Textarea Card ─────────────────────────────────────────── */
+    .textarea-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .textarea-card:focus-within {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-md), 0 0 0 3px var(--accent-dim);
+    }
+
+    .textarea-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .textarea-label {
+      font-size: .72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--text-3);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    #main-textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: 20px;
+      font-family: var(--font-mono);
+      font-size: .92rem;
+      line-height: 1.75;
+      color: var(--text);
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: vertical;
+      caret-color: var(--accent);
+      transition: color var(--transition);
+    }
+
+    #main-textarea::placeholder {
+      color: var(--text-3);
+      font-family: var(--font-ui);
+      font-style: italic;
+    }
+
+    /* ─── Stats Bar ─────────────────────────────────────────────── */
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      margin-top: 10px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .stat-item {
+      flex: 1;
+      min-width: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 8px;
+      border-radius: 7px;
+      gap: 3px;
+      transition: background var(--transition);
+    }
+
+    .stat-item:hover {
+      background: var(--border);
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      color: var(--text);
+      line-height: 1;
+      letter-spacing: -.02em;
+      transition: color var(--transition);
+    }
+
+    .stat-label {
+      font-size: .64rem;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      color: var(--text-3);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* ─── Section Title ─────────────────────────────────────────── */
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 28px 0 14px;
+    }
+
+    .section-title h2 {
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: var(--text-3);
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ─── Button Grid ───────────────────────────────────────────── */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 8px;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-family: var(--font-ui);
+      font-size: .82rem;
+      font-weight: 600;
+      letter-spacing: .01em;
+      transition: background var(--transition), border-color var(--transition),
+                  transform var(--transition), box-shadow var(--transition), color var(--transition);
+      text-align: left;
+      line-height: 1.2;
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: currentColor;
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+
+    .btn:hover::before { opacity: .04; }
+    .btn:active::before { opacity: .09; }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      font-size: .9rem;
+      transition: background var(--transition);
+    }
+
+    .btn-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .btn-label {
+      font-size: .82rem;
+      font-weight: 600;
+    }
+
+    .btn-hint {
+      font-size: .68rem;
+      font-weight: 400;
+      opacity: .65;
+      letter-spacing: .01em;
+    }
+
+    /* Color variants */
+    .btn-accent  { --c: var(--accent);  --cd: var(--accent-dim); }
+    .btn-green   { --c: var(--green);   --cd: var(--green-dim); }
+    .btn-blue    { --c: var(--blue);    --cd: var(--blue-dim); }
+    .btn-purple  { --c: var(--purple);  --cd: var(--purple-dim); }
+    .btn-amber   { --c: var(--amber);   --cd: var(--amber-dim); }
+
+    .btn-accent, .btn-green, .btn-blue, .btn-purple, .btn-amber {
+      border-color: var(--cd);
+    }
+
+    .btn-accent .btn-icon, .btn-green .btn-icon,
+    .btn-blue .btn-icon, .btn-purple .btn-icon, .btn-amber .btn-icon {
+      background: var(--cd);
+    }
+
+    .btn-accent .btn-label { color: var(--c); }
+    .btn-green  .btn-label { color: var(--c); }
+    .btn-blue   .btn-label { color: var(--c); }
+    .btn-purple .btn-label { color: var(--c); }
+    .btn-amber  .btn-label { color: var(--c); }
+
+    /* Action buttons (Copy / Clear) */
+    .btn-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-solid {
+      justify-content: center;
+      padding: 13px 20px;
+      font-size: .88rem;
+    }
+
+    .btn-copy {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    .btn-copy:hover {
+      background: color-mix(in srgb, var(--accent) 85%, black);
+      border-color: color-mix(in srgb, var(--accent) 85%, black);
+    }
+
+    .btn-clear {
+      background: var(--surface-2);
+      color: var(--text-2);
+      border-color: var(--border);
+    }
+
+    .btn-clear:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    /* ─── Toast Notification ────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 999;
+      background: var(--text);
+      color: var(--bg);
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      font-size: .84rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(10px) scale(.97);
+      transition: opacity .2s ease, transform .2s ease;
+      max-width: calc(100vw - 56px);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #toast .toast-icon {
+      width: 18px;
+      height: 18px;
+      background: var(--green);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: .7rem;
+    }
+
+    /* ─── Footer ────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 0;
+      text-align: center;
+      font-size: .7rem;
+      color: var(--text-3);
+      transition: border-color var(--transition), color var(--transition);
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    footer a:hover { text-decoration: underline; }
+
+    /* ─── Responsive ────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .brand-desc { display: none; }
+      .btn-grid { grid-template-columns: repeat(2, 1fr); }
+      .btn-hint { display: none; }
+      .stat-item { min-width: 72px; }
+      .stat-value { font-size: 1.05rem; }
+      #main-textarea { min-height: 160px; font-size: .85rem; }
+      #toast { bottom: 16px; right: 16px; }
+    }
+
+    @media (max-width: 380px) {
+      .btn-grid { grid-template-columns: 1fr 1fr; }
+      .stat-label { font-size: .58rem; }
+    }
+
+    /* ─── Animations ────────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .textarea-card { animation: fadeUp .35s ease both; }
+    .stats-bar     { animation: fadeUp .35s .08s ease both; }
+    .btn-grid      { animation: fadeUp .35s .16s ease both; }
+    .btn-action-row{ animation: fadeUp .35s .24s ease both; }
+
+    /* ─── Stat number pulse on update ──────────────────────────── */
+    @keyframes statPop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .stat-value.updated {
+      animation: statPop .2s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────────── -->
+  <header>
+    <div class="shell">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-name">Case<span>Forge</span></div>
+          <div class="brand-desc">Transform text instantly — no sign-up, no backend, no nonsense.</div>
+        </div>
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+          <!-- Sun icon -->
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <line x1="12" y1="2"  x2="12" y2="4"/>
+            <line x1="12" y1="20" x2="12" y2="22"/>
+            <line x1="4.22" y1="4.22"  x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="2"  y1="12" x2="4"  y2="12"/>
+            <line x1="20" y1="12" x2="22" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <!-- Moon icon -->
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main ────────────────────────────────────────────────────── -->
+  <main>
+    <div class="shell">
+
+      <!-- Textarea Card -->
+      <div class="textarea-card">
+        <div class="textarea-toolbar">
+          <span class="textarea-label">Your Text</span>
+          <div class="toolbar-actions">
+            <!-- tiny visual dots, purely decorative -->
+            <svg width="40" height="12" viewBox="0 0 40 12" fill="none" aria-hidden="true">
+              <circle cx="6"  cy="6" r="4" fill="var(--border)"/>
+              <circle cx="20" cy="6" r="4" fill="var(--border)"/>
+              <circle cx="34" cy="6" r="4" fill="var(--border)"/>
+            </svg>
+          </div>
+        </div>
+        <textarea
+          id="main-textarea"
+          spellcheck="false"
+          autocorrect="off"
+          autocomplete="off"
+          placeholder="Paste or type your text here… then pick a transformation below."
+          aria-label="Text input and output area"
+        ></textarea>
+      </div>
+
+      <!-- Stats Bar -->
+      <div class="stats-bar" role="status" aria-live="polite" aria-label="Text statistics">
+        <div class="stat-item">
+          <span class="stat-value" id="stat-words">0</span>
+          <span class="stat-label">Words</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="stat-chars">0</span>
+          <span class="stat-label">Chars</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="stat-chars-nospace">0</span>
+          <span class="stat-label">No Spaces</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="stat-sentences">0</span>
+          <span class="stat-label">Sentences</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="stat-paragraphs">0</span>
+          <span class="stat-label">Paragraphs</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="stat-read-time">0m</span>
+          <span class="stat-label">Read Time</span>
+        </div>
+      </div>
+
+      <!-- Case Transformations -->
+      <div class="section-title"><h2>Case Transformations</h2></div>
+      <div class="btn-grid" id="case-grid">
+
+        <button class="btn btn-accent" data-action="upper" aria-label="Convert to UPPER CASE">
+          <span class="btn-icon">Aa</span>
+          <span class="btn-text">
+            <span class="btn-label">UPPER CASE</span>
+            <span class="btn-hint">ALL CAPS</span>
+          </span>
+        </button>
+
+        <button class="btn btn-blue" data-action="lower" aria-label="Convert to lower case">
+          <span class="btn-icon">aa</span>
+          <span class="btn-text">
+            <span class="btn-label">lower case</span>
+            <span class="btn-hint">all lowercase</span>
+          </span>
+        </button>
+
+        <button class="btn btn-green" data-action="title" aria-label="Convert to Title Case">
+          <span class="btn-icon">Tt</span>
+          <span class="btn-text">
+            <span class="btn-label">Title Case</span>
+            <span class="btn-hint">Capitalize Each Word</span>
+          </span>
+        </button>
+
+        <button class="btn btn-purple" data-action="sentence" aria-label="Convert to Sentence case">
+          <span class="btn-icon">S.</span>
+          <span class="btn-text">
+            <span class="btn-label">Sentence case</span>
+            <span class="btn-hint">First letter only</span>
+          </span>
+        </button>
+
+      </div>
+
+      <!-- Format Operations -->
+      <div class="section-title"><h2>Format Operations</h2></div>
+      <div class="btn-grid">
+
+        <button class="btn btn-amber" data-action="slug" aria-label="Slugify text">
+          <span class="btn-icon">/ /</span>
+          <span class="btn-text">
+            <span class="btn-label">Slugify</span>
+            <span class="btn-hint">url-friendly-slug</span>
+          </span>
+        </button>
+
+        <button class="btn btn-blue" data-action="camel" aria-label="Convert to camelCase">
+          <span class="btn-icon">cC</span>
+          <span class="btn-text">
+            <span class="btn-label">camelCase</span>
+            <span class="btn-hint">javaStyleNaming</span>
+          </span>
+        </button>
+
+        <button class="btn btn-purple" data-action="pascal" aria-label="Convert to PascalCase">
+          <span class="btn-icon">PC</span>
+          <span class="btn-text">
+            <span class="btn-label">PascalCase</span>
+            <span class="btn-hint">ComponentNaming</span>
+          </span>
+        </button>
+
+        <button class="btn btn-accent" data-action="snake" aria-label="Convert to snake_case">
+          <span class="btn-icon">s_s</span>
+          <span class="btn-text">
+            <span class="btn-label">snake_case</span>
+            <span class="btn-hint">python_style</span>
+          </span>
+        </button>
+
+        <button class="btn btn-green" data-action="kebab" aria-label="Convert to kebab-case">
+          <span class="btn-icon">k-k</span>
+          <span class="btn-text">
+            <span class="btn-label">kebab-case</span>
+            <span class="btn-hint">css-property-style</span>
+          </span>
+        </button>
+
+        <button class="btn btn-amber" data-action="strip" aria-label="Strip extra spaces">
+          <span class="btn-icon">⎵✕</span>
+          <span class="btn-text">
+            <span class="btn-label">Strip Spaces</span>
+            <span class="btn-hint">Remove extras</span>
+          </span>
+        </button>
+
+        <button class="btn btn-blue" data-action="reverse" aria-label="Reverse text">
+          <span class="btn-icon">⇄</span>
+          <span class="btn-text">
+            <span class="btn-label">Reverse</span>
+            <span class="btn-hint">txet esreveR</span>
+          </span>
+        </button>
+
+        <button class="btn btn-purple" data-action="alternate" aria-label="Convert to aLtErNaTe CaSe">
+          <span class="btn-icon">aA</span>
+          <span class="btn-text">
+            <span class="btn-label">aLtErNaTe</span>
+            <span class="btn-hint">mOcKiNg CaSe</span>
+          </span>
+        </button>
+
+      </div>
+
+      <!-- Action Row -->
+      <div class="btn-action-row">
+        <button class="btn btn-solid btn-copy" id="btn-copy" aria-label="Copy text to clipboard">
+          <span style="margin-right:6px;">⎘</span> Copy to Clipboard
+        </button>
+        <button class="btn btn-solid btn-clear" id="btn-clear" aria-label="Clear all text">
+          <span style="margin-right:6px;">✕</span> Clear All
+        </button>
+      </div>
+
+    </div><!-- /shell -->
+  </main>
+
+  <!-- ── Footer ──────────────────────────────────────────────────── -->
+  <footer>
+    <div class="shell">
+      CaseForge — Zero dependencies · Runs entirely in your browser · No data leaves your device
+    </div>
+  </footer>
+
+  <!-- ── Toast ────────────────────────────────────────────────────── -->
+  <div id="toast" role="alert" aria-live="assertive">
+    <span class="toast-icon">✓</span>
+    <span id="toast-msg">Copied to clipboard!</span>
+  </div>
+
+  <!-- ── JavaScript ───────────────────────────────────────────────── -->
+  <script>
+    /* ── DOM refs ─────────────────────────────────────────────────── */
+    const ta        = document.getElementById('main-textarea');
+    const themeBtn  = document.getElementById('theme-toggle');
+    const toast     = document.getElementById('toast');
+    const toastMsg  = document.getElementById('toast-msg');
+    const statEls   = {
+      words:       document.getElementById('stat-words'),
+      chars:       document.getElementById('stat-chars'),
+      charsNoSp:   document.getElementById('stat-chars-nospace'),
+      sentences:   document.getElementById('stat-sentences'),
+      paragraphs:  document.getElementById('stat-paragraphs'),
+      readTime:    document.getElementById('stat-read-time'),
+    };
+
+    /* ── Theme ────────────────────────────────────────────────────── */
+    const html = document.documentElement;
+    const saved = localStorage.getItem('caseforge-theme');
+    if (saved) html.setAttribute('data-theme', saved);
+
+    themeBtn.addEventListener('click', () => {
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('caseforge-theme', next);
+    });
+
+    /* ── Stats ────────────────────────────────────────────────────── */
+    function updateStats() {
+      const val = ta.value;
+
+      // Words
+      const wordCount = val.trim() === '' ? 0 : val.trim().split(/\s+/).length;
+      // Chars
+      const charCount = val.length;
+      // Chars no space
+      const charsNoSp = val.replace(/\s/g, '').length;
+      // Sentences: split on . ! ? followed by space or end
+      const sentenceCount = val.trim() === '' ? 0
+        : (val.match(/[^.!?]*[.!?]+/g) || [val.trim()]).filter(s => s.trim().length > 0).length;
+      // Paragraphs: non-empty blocks separated by blank lines
+      const paraCount = val.trim() === '' ? 0
+        : val.split(/\n\s*\n/).filter(p => p.trim().length > 0).length || (val.trim().length ? 1 : 0);
+      // Read time @ 200 wpm
+      const mins = wordCount / 200;
+      let readLabel;
+      if (mins < 1)      readLabel = '< 1m';
+      else if (mins < 60) readLabel = Math.round(mins) + 'm';
+      else               readLabel = Math.floor(mins/60) + 'h ' + (Math.round(mins)%60) + 'm';
+
+      setStatVal(statEls.words,      wordCount);
+      setStatVal(statEls.chars,      charCount);
+      setStatVal(statEls.charsNoSp,  charsNoSp);
+      setStatVal(statEls.sentences,  sentenceCount);
+      setStatVal(statEls.paragraphs, paraCount);
+      setStatVal(statEls.readTime,   readLabel, true);
+    }
+
+    function setStatVal(el, val, isStr = false) {
+      const display = isStr ? val : val.toLocaleString();
+      if (el.textContent !== display) {
+        el.textContent = display;
+        el.classList.remove('updated');
+        void el.offsetWidth; // reflow for re-trigger
+        el.classList.add('updated');
+      }
+    }
+
+    ta.addEventListener('input', updateStats);
+    updateStats();
+
+    /* ── Text Transformers ────────────────────────────────────────── */
+
+    // Title Case: lowercase small words unless first/last
+    const smallWords = new Set([
+      'a','an','the','and','but','or','for','nor','on','at','to',
+      'by','in','of','up','as','is','it','if','so','yet',
+    ]);
+
+    function toTitleCase(str) {
+      return str.replace(/\S+/g, (word, i, full) => {
+        const lower = word.toLowerCase();
+        const isFirst = i === 0;
+        const isLast  = i + word.length === full.length;
+        return (isFirst || isLast || !smallWords.has(lower))
+          ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+          : lower;
+      });
+    }
+
+    function toSentenceCase(str) {
+      return str
+        .toLowerCase()
+        .replace(/(^\s*|[.!?]\s+)([a-z])/g, (m, p1, p2) => p1 + p2.toUpperCase());
+    }
+
+    function toSlug(str) {
+      return str
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')   // strip accents
+        .replace(/[^a-z0-9\s-]/g, '')       // keep alphanumeric
+        .trim()
+        .replace(/[\s-]+/g, '-');            // spaces → dashes
+    }
+
+    function toCamelCase(str) {
+      return str
+        .trim()
+        .replace(/[^a-zA-Z0-9]+(.)/g, (_, c) => c.toUpperCase())
+        .replace(/^[A-Z]/, c => c.toLowerCase());
+    }
+
+    function toPascalCase(str) {
+      const c = toCamelCase(str);
+      return c.charAt(0).toUpperCase() + c.slice(1);
+    }
+
+    function toSnakeCase(str) {
+      return str
+        .trim()
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/([a-z])([A-Z])/g, '$1_$2')
+        .toLowerCase()
+        .replace(/^_+|_+$/g, '');
+    }
+
+    function toKebabCase(str) {
+      return toSnakeCase(str).replace(/_/g, '-');
+    }
+
+    function stripSpaces(str) {
+      return str
+        .replace(/\t/g, ' ')                  // tabs → space
+        .replace(/[ \t]{2,}/g, ' ')           // multi-space → single
+        .replace(/\n[ \t]+/g, '\n')           // leading space on lines
+        .replace(/[ \t]+\n/g, '\n')           // trailing space on lines
+        .replace(/\n{3,}/g, '\n\n')           // 3+ blank lines → 2
+        .trim();
+    }
+
+    function reverseText(str) {
+      return [...str].reverse().join('');
+    }
+
+    function alternateCase(str) {
+      let up = false;
+      return [...str].map(ch => {
+        if (/[a-zA-Z]/.test(ch)) {
+          const r = up ? ch.toUpperCase() : ch.toLowerCase();
+          up = !up;
+          return r;
+        }
+        return ch;
+      }).join('');
+    }
+
+    const actions = {
+      upper:     s => s.toUpperCase(),
+      lower:     s => s.toLowerCase(),
+      title:     toTitleCase,
+      sentence:  toSentenceCase,
+      slug:      toSlug,
+      camel:     toCamelCase,
+      pascal:    toPascalCase,
+      snake:     toSnakeCase,
+      kebab:     toKebabCase,
+      strip:     stripSpaces,
+      reverse:   reverseText,
+      alternate: alternateCase,
+    };
+
+    /* ── Button delegation ────────────────────────────────────────── */
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const fn = actions[btn.dataset.action];
+      if (!fn) return;
+      const start = ta.selectionStart;
+      const end   = ta.selectionEnd;
+
+      if (start !== end) {
+        // Transform selection only
+        const before = ta.value.slice(0, start);
+        const sel    = ta.value.slice(start, end);
+        const after  = ta.value.slice(end);
+        ta.value = before + fn(sel) + after;
+        ta.setSelectionRange(start, start + fn(sel).length);
+      } else {
+        const pos = ta.selectionStart;
+        ta.value = fn(ta.value);
+        ta.setSelectionRange(pos, pos);
+      }
+      ta.focus();
+      updateStats();
+    });
+
+    /* ── Copy ─────────────────────────────────────────────────────── */
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      if (!ta.value.trim()) {
+        showToast('Nothing to copy!', false);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        showToast('Copied to clipboard!', true);
+      } catch {
+        // Fallback
+        ta.select();
+        document.execCommand('copy');
+        window.getSelection()?.removeAllRanges();
+        showToast('Copied!', true);
+      }
+    });
+
+    /* ── Clear ────────────────────────────────────────────────────── */
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      ta.value = '';
+      ta.focus();
+      updateStats();
+    });
+
+    /* ── Toast ────────────────────────────────────────────────────── */
+    let toastTimer;
+    function showToast(msg, success = true) {
+      toastMsg.textContent = msg;
+      toast.querySelector('.toast-icon').style.background = success ? 'var(--green)' : 'var(--accent)';
+      toast.querySelector('.toast-icon').textContent = success ? '✓' : '!';
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    /* ── Keyboard shortcut: Ctrl/Cmd+Shift+C → copy ──────────────── */
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c') {
+        document.getElementById('btn-copy').click();
+      }
+    });
+  </script>
+</body>
+</html>
